@@ -9,16 +9,16 @@ import { getProviderLabel } from "@/lib/constants/logs";
 import { getErrorMessage } from "@/lib/store";
 import { useSetModelRouterRoutingMutation, useSetModelRouterTargetsMutation } from "@/lib/store/apis/governanceApi";
 import { useGetAllKeysQuery, useGetProvidersQuery } from "@/lib/store/apis/providersApi";
-import type { ModelRouter } from "@/lib/types/complexityRouter";
+import type { ModelRouter } from "@/lib/types/modelRouters";
 import {
 	DEFAULT_ROUTING_FALLBACK,
 	DEFAULT_ROUTING_TARGET,
 	RoutingFallbackFormData,
-	RoutingRuleScope,
+	RoutingScope,
 	RoutingTargetFormData,
-} from "@/lib/types/routingRules";
-import { validateRateLimitAndBudgetRules, validateRoutingRules } from "@/lib/utils/celConverterRouting";
-import { normalizeRoutingRuleGroupQuery } from "@/lib/utils/routingRuleGroupQuery";
+} from "@/lib/types/routing";
+import { validateRateLimitAndBudgetRules, validateRoutingRegexes } from "@/lib/utils/celConverterRouting";
+import { normalizeRuleGroupQuery } from "@/lib/utils/ruleGroupQuery";
 import { Plus } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -47,7 +47,7 @@ import {
 const savedCondition = (router: ModelRouter): ConditionalRouterCondition => ({
 	mode: initialConditionMode(router.routing),
 	celExpression: router.routing.cel_expression ?? "",
-	query: normalizeRoutingRuleGroupQuery(router.routing.query),
+	query: normalizeRuleGroupQuery(router.routing.query),
 });
 
 // useConditionalRouterEditor holds a conditional router's routing, targets and
@@ -101,7 +101,7 @@ export function useConditionalRouterEditor(router: ModelRouter) {
 		// Builder-only checks read the visual query; a typed CEL expression is
 		// checked by the gateway on save.
 		if (condition.mode === "builder") {
-			const regexErrors = validateRoutingRules(condition.query);
+			const regexErrors = validateRoutingRegexes(condition.query);
 			if (regexErrors.length > 0) {
 				toast.error(t("routing.invalidRegex", { errors: regexErrors.join("\n") }));
 				return false;
@@ -294,7 +294,7 @@ export function ConditionalRouterFields({
 				</div>
 			</div>
 
-			{form.scope !== RoutingRuleScope.Global && (
+			{form.scope !== RoutingScope.Global && (
 				<ScopeEntityField
 					scope={form.scope}
 					value={form.scope_id}
